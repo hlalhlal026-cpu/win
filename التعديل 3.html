@@ -1,0 +1,1231 @@
+<!DOCTYPE html>  
+<html lang="ar" dir="rtl">  
+<head>  
+  <meta charset="UTF-8">  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+  <title>تطبيق رياضي PWA</title>  
+  <script src="https://cdn.tailwindcss.com"></script>  
+  <style>  
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');  
+  body { font-family: 'Tajawal', sans-serif; background-color: #e5e7eb; }  
+  .mobile-screen { max-width: 900px; height: 90vh; margin: 2vh auto; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); background-color: #f3f4f6; overflow: hidden; position: relative; border: 4px solid #1f2937; }  
+  .screen-content { width: 100%; height: 100%; position: absolute; transition: transform 0.4s ease-in-out; overflow-y: auto; }  
+  .screen-content.hidden { transform: translateX(100%); }  
+  .screen-content.active { transform: translateX(0); }  
+  .icon { font-size: 3rem; }  
+  #chat-box { height: calc(100% - 120px); overflow-y: auto; }  
+  .chat-message { margin-bottom: 0.5rem; padding: 0.5rem; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }  
+  .chat-username { font-weight: bold; color: #0d9488; }  
+  .xo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 300px; margin: auto; }  
+  .xo-cell { width: 90px; height: 90px; display: flex; align-items: center; justify-content: center; background: white; font-size: 2.5rem; font-weight: bold; border-radius: 12px; cursor: pointer; transition: 0.3s; }  
+  .xo-cell:hover { background: #d1fae5; }  
+  .user-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-left: 8px; }  
+  .leaderboard-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; margin-left: 8px; }  
+  .avatar-preview { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; margin: 10px auto; border: 2px solid #0d9488; }  
+  .difficulty-buttons { display: flex; justify-content: center; margin-top: 15px; gap: 10px; }  
+  .difficulty-btn { padding: 8px 16px; border-radius: 20px; border: none; cursor: pointer; font-weight: bold; }  
+  .difficulty-btn.active { transform: scale(1.05); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }  
+  .rules-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; }  
+  .rule-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); cursor: pointer; transition: transform 0.2s; position: relative; }  
+  .rule-card:hover { transform: translateY(-5px); }  
+  .rule-card.locked { filter: grayscale(1); opacity: 0.7; cursor: not-allowed; }  
+  .rule-card.locked:hover { transform: none; }  
+  .rule-card.locked::after { content: "🔒"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; color: #1f2937; }  
+  .rule-card .points-required { position: absolute; top: 8px; right: 8px; background: #ef4444; color: white; border-radius: 12px; padding: 2px 8px; font-size: 0.8rem; }  
+  .rule-icon { font-size: 2.5rem; text-align: center; margin-bottom: 12px; }  
+  .rule-title { font-weight: bold; text-align: center; margin-bottom: 8px; color: #1f2937; }  
+  .search-container { padding: 16px; background: white; border-bottom: 1px solid #e5e7eb; }  
+  #rules-search { width: 100%; padding: 12px; border-radius: 24px; border: 1px solid #d1d5db; }  
+  .firstaid-container, .materials-container, .custom-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; }  
+  .firstaid-card, .materials-card, .custom-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); cursor: pointer; transition: all 0.3s; position: relative; }  
+  .firstaid-card.locked, .materials-card.locked, .custom-card.locked { filter: grayscale(1); opacity: 0.7; }  
+  .firstaid-card.locked::after, .materials-card.locked::after, .custom-card.locked::after { content: "🔒"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; }  
+  .firstaid-card .points-required, .materials-card .points-required, .custom-card .points-required { position: absolute; top: 8px; right: 8px; background: #ef4444; color: white; border-radius: 12px; padding: 2px 8px; font-size: 0.8rem; }  
+  .firstaid-icon, .materials-icon, .custom-icon { font-size: 2.5rem; text-align: center; margin-bottom: 12px; }  
+  .firstaid-title, .materials-title, .custom-title { font-weight: bold; text-align: center; margin-bottom: 8px; color: #1f2937; }  
+  .firstaid-content, .materials-content, .custom-content { display: none; padding: 16px; }  
+  .firstaid-content.active, .materials-content.active, .custom-content.active { display: block; }  
+  .back-to-topics { background: #0d9488; color: white; padding: 8px 16px; border-radius: 20px; margin-bottom: 16px; cursor: pointer; display: inline-block; }  
+  .exercises-container, .recreational-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; }  
+  .exercise-card, .recreational-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); cursor: pointer; transition: all 0.3s; position: relative; }  
+  .exercise-card.locked, .recreational-card.locked { filter: grayscale(1); opacity: 0.7; }  
+  .exercise-card.locked::after, .recreational-card.locked::after { content: "🔒"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; }  
+  .exercise-card .points-required, .recreational-card .points-required { position: absolute; top: 8px; right: 8px; background: #ef4444; color: white; border-radius: 12px; padding: 2px 8px; font-size: 0.8rem; }  
+  .exercise-icon, .recreational-icon { font-size: 2.5rem; text-align: center; margin-bottom: 12px; }  
+  .exercise-title, .recreational-title { font-weight: bold; text-align: center; margin-bottom: 8px; color: #1f2937; }  
+  .exercise-content, .recreational-content { display: none; padding: 16px; }  
+  .exercise-content.active, .recreational-content.active { display: block; }  
+  .video-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 16px; }  
+  .video-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }  
+  .video-title { padding: 12px; font-weight: bold; text-align: center; }  
+  .video-player { width: 100%; aspect-ratio: 16/9; background: #000; }  
+  .global-search-container { padding: 10px; background: white; border-bottom: 1px solid #e5e7eb; }  
+  #global-search { width: 100%; padding: 10px; border-radius: 20px; border: 1px solid #d1d5db; }  
+  .points-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #10b981;
+    color: white;
+    padding: 10px 15px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    animation: fadeInOut 3s ease-in-out;
+  }
+  @keyframes fadeInOut {
+    0%, 100% { opacity: 0; transform: translateY(-20px); }
+    10%, 90% { opacity: 1; transform: translateY(0); }
+  }
+  </style>  
+</head>  
+<body>  
+  <div id="points-notification" class="points-notification" style="display: none;"></div>
+  <div class="mobile-screen">  
+  <div id="login" class="screen-content active bg-gray-50">  
+  <div class="p-6 h-full flex flex-col justify-center items-center">  
+  <h1 class="text-3xl font-bold mb-4 text-teal-600">تسجيل الدخول</h1>  
+  <form id="login-form" class="grid gap-3 w-full max-w-sm">  
+   <input id="username" type="text" placeholder="اسم المستخدم" class="p-2 border rounded" required>  
+   <input id="phone" type="text" placeholder="رقم الموبايل (اختياري)" class="p-2 border rounded">  
+   <input id="job" type="text" placeholder="مجال العمل" class="p-2 border rounded">  
+   <div class="border rounded p-2 bg-white">  
+   <label for="avatar" class="block text-sm font-medium text-gray-700 mb-1">صورة الملف الشخصي (اختياري)</label>  
+   <input id="avatar" type="file" accept="image/*" class="w-full text-sm">  
+   <div id="avatar-preview" class="avatar-preview hidden bg-gray-200 flex items-center justify-center">  
+    <span>معاينة</span>  
+   </div>  
+   </div>  
+   <button type="submit" class="bg-teal-500 text-white py-2 rounded">🚀 دخول</button>  
+  </form>  
+  </div>  
+  </div>  
+  <div id="home" class="screen-content hidden">  
+  <div class="p-5">  
+  <div class="global-search-container">
+    <input id="global-search" type="text" placeholder="🔍 ابحث في جميع المحتويات..." onkeyup="handleGlobalSearch(event)">
+  </div>
+  <header class="text-center my-4">  
+   <div class="flex justify-center items-center bg-amber-100 border border-amber-300 text-amber-700 font-bold p-2 rounded-full mb-2">  
+   <span class="text-xl">👥</span>  
+   <span id="users-count" class="mx-2">0</span>  
+   <span>مستخدم</span>  
+   </div>  
+   <div class="flex justify-center items-center bg-amber-100 border border-amber-300 text-amber-700 font-bold p-2 rounded-full mb-2">  
+   <span class="text-xl">💰</span>  
+   <span id="points-display" class="mx-2">0</span>  
+   <span>نقاط</span>  
+   </div>  
+   <div class="flex justify-center items-center bg-indigo-100 border border-indigo-300 text-indigo-700 font-bold p-2 rounded-full mb-4">  
+   <span class="text-xl">🏆</span>  
+   <span>ترتيب أفضل اللاعبين</span>  
+   </div>  
+   <div id="leaderboard" class="bg-white shadow rounded-xl p-4 max-w-sm mx-auto mb-4"></div>  
+   <h1 class="text-3xl font-bold text-teal-500">برنامجك الصحي</h1>  
+   <p class="text-md text-gray-500 mt-1">دليلك الشامل للياقة والصحة</p>  
+  </header>  
+  <main class="grid grid-cols-2 md:grid-cols-3 gap-4">  
+   <div onclick="showPage('exercises')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🏋️‍♂️</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">التمارين الرياضية</h2></div>  
+   <div onclick="showPage('recreational')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🎲</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">الألعاب الترويحية</h2></div>  
+   <div onclick="showPage('rules')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">📜</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">قوانين الألعاب</h2></div>  
+   <div onclick="showPage('materials')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">📚</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">مواد التربية الرياضية</h2></div>  
+   <div onclick="showPage('bodybuildingVideos')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">💪</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">تمارين كمال الأجسام</h2></div>  
+   <div onclick="showPage('firstAid')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">⛑️</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">الاسعافات الأولية</h2></div>  
+   <div onclick="showPage('custom1')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🏆</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">البطولات الرياضية</h2></div>  
+   <div onclick="showPage('custom2')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">📊</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">الإحصاء الرياضي</h2></div>  
+   <div onclick="showPage('custom3')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🥗</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">التغذية الرياضية</h2></div>  
+   <div onclick="showPage('custom4')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🧠</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">التركيز الذهني</h2></div>  
+   <div onclick="showPage('custom5')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">👕</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">الملابس الرياضية</h2></div>  
+   <div onclick="showPage('custom6')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🔬</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">التقنية الرياضية</h2></div>  
+   <div onclick="showPage('custom7')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">📝</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">التخطيط الرياضي</h2></div>  
+   <div onclick="showPage('custom8')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">🔄</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">التأهيل الرياضي</h2></div>  
+   <div onclick="showPage('chat')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">💬</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">الدردشة</h2></div>  
+   <div onclick="showPage('xoGame')" class="bg-white p-4 rounded-2xl shadow flex flex-col items-center justify-center aspect-square cursor-pointer"><span class="icon">❌⭕</span><h2 class="text-md text-center font-bold mt-2 text-gray-800">لعبة X/O</h2></div>  
+  </main>  
+  </div>  
+  </div>  
+   <div id="exercises" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">التمارين الرياضية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="exercises-topics" class="exercises-container"></div>  
+  <div id="exercise-content" class="exercise-content p-4"></div>  
+  </div>  
+  <div id="recreational" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">الألعاب الترويحية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="recreational-topics" class="recreational-container"></div>  
+  <div id="recreational-content" class="recreational-content p-4"></div>  
+  </div>  
+  <div id="rules" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm"><button onclick="showPage('home')" class="text-2xl">⬅️</button><h1 class="text-2xl font-bold text-gray-800">قوانين الألعاب الرياضية</h1><div class="w-8"></div></header>  
+  <div class="search-container"><input id="rules-search" type="text" placeholder="🔍 ابحث عن لعبة..."></div>  
+  <div id="rules-container" class="rules-container"></div>  
+  </div>  
+  
+  <div id="rule-details" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+   <button onclick="showPage('rules')" class="text-2xl">⬅️</button>  
+   <h1 id="rule-details-title" class="text-2xl font-bold text-gray-800"></h1>  
+   <div class="w-8"></div>  
+  </header>  
+  <div id="rule-details-content" class="p-6 leading-relaxed"></div>  
+  </div>  
+  
+  <div id="materials" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">مواد التربية الرياضية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div class="search-container"><input id="materials-search" type="text" placeholder="🔍 ابحث في المواد..."></div>  
+  <div id="materials-topics" class="materials-container"></div>  
+  <div id="materials-content" class="materials-content p-4"></div>  
+  <div id="materials-subtopics" class="materials-container" style="display:none"></div>  
+  <div id="materials-details" class="materials-content p-4" style="display:none"></div>  
+  </div>  
+    
+  <div id="firstAid" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm"><button onclick="showPage('home')" class="text-2xl">⬅️</button><h1 class="text-2xl font-bold text-gray-800">الاسعافات الأولية</h1><div class="w-8"></div></header>  
+  <div id="firstAid-topics" class="firstaid-container"></div>  
+  <div id="firstAid-content" class="firstaid-content p-4"></div>  
+  </div>  
+
+  <!-- قسم فيديوهات كمال الأجسام -->
+  <div id="bodybuildingVideos" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">تمارين كمال الأجسام</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div class="search-container"><input id="videos-search" type="text" placeholder="🔍 ابحث في الفيديوهات..."></div>  
+  <div id="videos-container" class="video-container"></div>  
+  </div>
+
+  <!-- الأقسام المخصصة (8 أقسام) -->
+  <div id="custom1" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">البطولات الرياضية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom1-topics" class="custom-container"></div>  
+  <div id="custom1-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom2" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">الإحصاء الرياضي</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom2-topics" class="custom-container"></div>  
+  <div id="custom2-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom3" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">التغذية الرياضية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom3-topics" class="custom-container"></div>  
+  <div id="custom3-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom4" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">التركيز الذهني</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom4-topics" class="custom-container"></div>  
+  <div id="custom4-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom5" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">الملابس الرياضية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom5-topics" class="custom-container"></div>  
+  <div id="custom5-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom6" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">التقنية الرياضية</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom6-topics" class="custom-container"></div>  
+  <div id="custom6-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom7" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">التخطيط الرياضي</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom7-topics" class="custom-container"></div>  
+  <div id="custom7-content" class="custom-content p-4"></div>  
+  </div>
+
+  <div id="custom8" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm">  
+  <button onclick="showPage('home')" class="text-2xl">⬅️</button>  
+  <h1 class="text-2xl font-bold text-gray-800">التأهيل الرياضي</h1>  
+  <div class="w-8"></div>  
+  </header>  
+  <div id="custom8-topics" class="custom-container"></div>  
+  <div id="custom8-content" class="custom-content p-4"></div>  
+  </div>
+    
+  <div id="chat" class="screen-content hidden bg-gray-100">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm"><button onclick="showPage('home')" class="text-2xl">⬅️</button><h1 class="text-2xl font-bold text-gray-800">دردشة الأعضاء</h1><div class="w-8"></div></header>  
+  <div id="chat-box" class="p-4"></div>  
+  <form id="chat-form" class="flex p-2 border-t bg-white"><input id="chat-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 p-2 border rounded"><button type="submit" class="bg-teal-500 text-white px-4 ml-2 rounded">إرسal</button></form>  
+  </div>  
+  
+  <div id="xoGame" class="screen-content hidden bg-gray-100 flex flex-col items-center p-6">  
+  <header class="flex items-center justify-between p-4 bg-white shadow-sm w-full"><button onclick="showPage('home')" class="text-2xl">⬅️</button><h1 class="text-2xl font-bold text-gray-800">لعبة X/O</h1><div class="w-8"></div></header>  
+  <div class="difficulty-buttons"><button id="easy-btn" class="difficulty-btn bg-green-500 text-white" onclick="changeDifficulty('easy')">سهلة</button><button id="medium-btn" class="difficulty-btn bg-yellow-500 text-white active" onclick="changeDifficulty('medium')">متوسطة</button><button id="hard-btn" class="difficulty-btn bg-red-500 text-white" onclick="changeDifficulty('hard')">صعبة</button></div>  
+  <div class="xo-grid mt-6" id="xo-grid"></div>  
+  <p id="xo-status" class="mt-4 text-xl font-bold"></p>  
+  <button onclick="resetXO()" class="mt-4 bg-amber-500 text-white px-6 py-2 rounded-lg">🔄 إعادة اللعب</button>  
+  </div>  
+  </div>  
+  
+<script>  
+  let currentPageParams = {};  
+  let userData = { points: 0, username: '', phone: '', job: '', avatar: '' };  
+  let leaderboard = [];  
+  let chatMessages = JSON.parse(localStorage.getItem('chatMessages') || '[]');  
+  let gameDifficulty = 'medium';  
+
+  // بيانات قوانين الألعاب مع النقاط المطلوبة  
+  const sportsRules = [  
+  { title: "ملخص قانون كرة القدم ", icon: "⚽", pointsRequired: 0, description: `  
+   <h2 class="text-xl font-bold mb-4">ملخص قانون كرة القدم</h2>
+   <p>هنا سيتم وضع محتوى كامل عن قوانين كرة القدم...</p>
+  `},  
+  ];  
+  
+  // بيانات الإسعافات الأولية  
+  const firstAidTopics = [  
+  {  
+  id: 1,  
+  title: "إسعاف الجروح",  
+  icon: "🩹",  
+  pointsRequired: 0,  
+  content: `  
+   <h2 class="text-xl font-bold mb-4">إسعاف الجروح</h2>  
+   <p class="mb-3">1. اغسل يديك جيداً قبل التعامل مع الجرح</p>  
+  `  
+  },  
+   ];  
+  
+  // بيانات التمارين البدنية  
+  const exercisesTopics = [  
+  {  
+  id: 1,  
+  title: "تمارين الإحماء",  
+  icon: "🔥",  
+  pointsRequired: 0,  
+  content: `  
+   <h2 class="text-xl font-bold mb-4">تمارين الإحماء</h2>  
+   <p class="mb-3">1. المشي في المكان: 2-3 دقائق لزيادة تدفق الدم</p>  
+   `  
+  },  
+  ];  
+  
+  // بيانات الألعاب الترويحية  
+  const recreationalTopics = [  
+   {  
+  id: 2,  
+  title: "كرة السلة",  
+  icon: "🏀",  
+  pointsRequired: 5,  
+  content: `  
+   <h2 class="text-xl font-bold mb-4">كرة السلة الترويحية</h2>  
+   <p class="mb-3">1. مباريات نصف الملعب: 3 ضد 3 لتقليل الجهد وزيادة المتعة</p>  
+  `  
+  },  
+  ];  
+
+  // بيانات فيديوهات كمال الأجسام - تم التحديث
+  const bodybuildingVideos = [
+  {
+    id: 1,
+    title: "تمرين الصدر للمبتدئين",
+    videoUrl: "https://www.youtube.com/embed/MLrJyp1zqCg",
+    description: "تمرين الصدر الأساسي للمبتدئين في كمال الأجسام"
+  },
+  {
+    id: 2,
+    title: "تمرين الظهر المتقدم",
+    videoUrl: "https://www.youtube.com/embed/MLrJyp1zqCg",
+    description: "تمارين متقدمة لتقوية عضلات الظهر"
+  },
+  {
+    id: 3,
+    title: "تمارين الأرجل الشاملة",
+    videoUrl: "https://www.youtube.com/embed/MLrJyp1zqCg",
+    description: "تمارين شاملة لعضلات الأرجل والأرداف"
+  },
+  {
+    id: 4,
+    title: "تمارين الكتف",
+    videoUrl: "https://www.youtube.com/embed/MLrJyp1zqCg",
+    description: "تمارين لتقوية وتضخيم عضلات الكتف"
+  },
+  {
+    id: 5,
+    title: "تمارين البايسيبس",
+    videoUrl: "https://www.youtube.com/embed/MLrJyp1zqCg",
+    description: "تمارين خاصة بعضلات البايسيبس (العضلة ذات الرأسين)"
+  }
+  ];
+  
+  // بيانات مواد التربية الرياضية - مع جميع المواد المطلوبة
+  const sportsMaterialsStructure = [  
+  {
+    id: "physiology",
+    title: "الفسلجة",
+    icon: "🧠",
+    pointsRequired: 0,
+    topics: [
+      {
+        id: "physio1",
+        title: "الجهاز التنفسي",
+        content: `<h2 class="text-xl font-bold mb-4">الجهاز التنفسي</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "physio2",
+        title: "الجهاز الدوري",
+        content: `<h2 class="text-xl font-bold mb-4">الجهاز الدوري</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "physio3",
+        title: "الجهاز العضلي",
+        content: `<h2 class="text-xl font-bold mb-4">الجهاز العضلي</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "teachingMethods",
+    title: "طرائق التدريس",
+    icon: "📝",
+    pointsRequired: 0,
+    topics: [
+      {
+        id: "method1",
+        title: "الطريقة التكرارية",
+        content: `<h2 class="text-xl font-bold mb-4">الطريقة التكرارية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "method2",
+        title: "الطريقة التنافسية",
+        content: `<h2 class="text-xl font-bold mb-4">الطريقة التنافسية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "method3",
+        title: "طريقة حل المشكلات",
+        content: `<h2 class="text-xl font-bold mb-4">طريقة حل المشكلات</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "sportsPsychology",
+    title: "علم النفس الرياضي",
+    icon: "🧠",
+    pointsRequired: 5,
+    topics: [
+      {
+        id: "psych1",
+        title: "الدافعية في الرياضة",
+        content: `<h2 class="text-xl font-bold mb-4">الدافعية في الرياضة</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "psych2",
+        title: "القلق والضغوط الرياضية",
+        content: `<h2 class="text-xl font-bold mb-4">القلق والضغوط الرياضية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "sportsTraining",
+    title: "تدريب رياضي",
+    icon: "⏱️",
+    pointsRequired: 0,
+    topics: [
+      {
+        id: "training1",
+        title: "مبادئ التدريب الرياضي",
+        content: `<h2 class="text-xl font-bold mb-4">مبادئ التدريب الرياضي</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "training2",
+        title: "التخطيط للتدريب",
+        content: `<h2 class="text-xl font-bold mb-4">التخطيط للتدريب</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "sportsManagement",
+    title: "الإدارة الرياضية",
+    icon: "📊",
+    pointsRequired: 3,
+    topics: [
+      {
+        id: "management1",
+        title: "تخطيط المنشآت الرياضية",
+        content: `<h2 class="text-xl font-bold mb-4">تخطيط المنشآت الرياضية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "management2",
+        title: "تنظيم الفعاليات الرياضية",
+        content: `<h2 class="text-xl font-bold mb-4">تنظيم الفعاليات الرياضية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "measurementEvaluation",
+    title: "القياس والتقويم",
+    icon: "📏",
+    pointsRequired: 2,
+    topics: [
+      {
+        id: "measurement1",
+        title: "اختبارات اللياقة البدنية",
+        content: `<h2 class="text-xl font-bold mb-4">اختبارات اللياقة البدنية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "measurement2",
+        title: "تقويم الأداء الرياضي",
+        content: `<h2 class="text-xl font-bold mb-4">تقويم الأداء الرياضي</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "motorLearning",
+    title: "التعلم الحركي",
+    icon: "🔄",
+    pointsRequired: 4,
+    topics: [
+      {
+        id: "learning1",
+        title: "مراحل التعلم الحركي",
+        content: `<h2 class="text-xl font-bold mb-4">مراحل التعلم الحركي</h2><p>سيتم إضافة المحتنى قريباً...</p>`
+      },
+      {
+        id: "learning2",
+        title: "نظريات التعلم الحركي",
+        content: `<h2 class="text-xl font-bold mb-4">نظريات التعلم الحركي</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  },
+  {
+    id: "sportsInjuries",
+    title: "الإصابات الرياضية",
+    icon: "🩹",
+    pointsRequired: 3,
+    topics: [
+      {
+        id: "injuries1",
+        title: "أنواع الإصابات الرياضية",
+        content: `<h2 class="text-xl font-bold mb-4">أنواع الإصابات الرياضية</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      },
+      {
+        id: "injuries2",
+        title: "الوقاية من الإصابات",
+        content: `<h2 class="text-xl font-bold mb-4">الوقاية من الإصابات</h2><p>سيتم إضافة المحتوى قريباً...</p>`
+      }
+    ]
+  }
+  ];
+
+  // بيانات الأقسام المخصصة (8 أقسام)
+  const customSections = {
+    custom1: {
+      title: "البطولات الرياضية",
+      icon: "🏆",
+      topics: [
+        {
+          id: "tournament1",
+          title: "كأس العالم",
+          content: `<h2 class="text-xl font-bold mb-4">كأس العالم</h2>
+                    <p>أهم البطولات العالمية في كرة القدم...</p>`
+        },
+        {
+          id: "tournament2",
+          title: "الأولمبياد",
+          content: `<h2 class="text-xl font-bold mb-4">الألعاب الأولمبية</h2>
+                    <p>أكبر حدث رياضي دولي متعدد الرياضات...</p>`
+        }
+      ]
+    },
+    custom2: {
+      title: "الإحصاء الرياضي",
+      icon: "📊",
+      topics: [
+        {
+          id: "stats1",
+          title: "إحصاءات كرة القدم",
+          content: `<h2 class="text-xl font-bold mb-4">إحصاءات كرة القدم</h2>
+                    <p>إحصائيات وأرقام قياسية في كرة القدم...</p>`
+        },
+        {
+          id: "stats2",
+          title: "تحليل الأداء",
+          content: `<h2 class="text-xl font-bold mb-4">تحليل الأداء الرياضي</h2>
+                    <p>طرق تحليل وتقييم الأداء الرياضي...</p>`
+        }
+      ]
+    },
+    custom3: {
+      title: "التغذية الرياضية",
+      icon: "🥗",
+      topics: [
+        {
+          id: "nutrition1",
+          title: "البروتينات والرياضة",
+          content: `<h2 class="text-xl font-bold mb-4">البروتينات والرياضة</h2>
+                    <p>دور البروتينات في بناء العضلات وتحسين الأداء...</p>`
+        },
+        {
+          id: "nutrition2",
+          title: "النظام الغذائي للرياضيين",
+          content: `<h2 class="text-xl font-bold mb-4">النظام الغذائي للرياضيين</h2>
+                    <p>نصائح وإرشادات للتغذية السليمة للرياضيين...</p>`
+        }
+      ]
+    },
+    custom4: {
+      title: "التركيز الذهني",
+      icon: "🧠",
+      topics: [
+        {
+          id: "focus1",
+          title: "تقنيات التركيز",
+          content: `<h2 class="text-xl font-bold mb-4">تقنيات التركيز</h2>
+                    <p>طرق لتحسين التركيز الذهني أثناء المنافسات...</p>`
+        },
+        {
+          id: "focus2",
+          title: "التأمل للرياضيين",
+          content: `<h2 class="text-xl font-bold mb-4">التأمل للرياضيين</h2>
+                    <p>كيف يمكن للتأمل أن يحسن الأداء الرياضي...</p>`
+        }
+      ]
+    },
+    custom5: {
+      title: "الملابس الرياضية",
+      icon: "👕",
+      topics: [
+        {
+          id: "clothing1",
+          title: "أنواع الأقمشة",
+          content: `<h2 class="text-xl font-bold mb-4">أنواع الأقمشة الرياضية</h2>
+                    <p>أفضل أنواع الأقمشة للملابس الرياضية...</p>`
+        },
+        {
+          id: "clothing2",
+          title: "ملابس حسب الرياضة",
+          content: `<h2 class="text-xl font-bold mb-4">ملابس حسب الرياضة</h2>
+                    <p>الملابس المناسبة لكل نوع من أنواع الرياضة...</p>`
+        }
+      ]
+    },
+    custom6: {
+      title: "التقنية الرياضية",
+      icon: "🔬",
+      topics: [
+        {
+          id: "tech1",
+          title: "الأجهزة القابلة للارتداء",
+          content: `<h2 class="text-xl font-bold mb-4">الأجهزة القابلة للارتداء</h2>
+                    <p>أحدث الأجهزة التقنية لتحسين الأداء الرياضي...</p>`
+        },
+        {
+          id: "tech2",
+          title: "تطبيقات اللياقة",
+          content: `<h2 class="text-xl font-bold mb-4">تطبيقات اللياقة</h2>
+                    <p>أفضل التطبيقات لمتابعة اللياقة البدنية...</p>`
+        }
+      ]
+    },
+    custom7: {
+      title: "التخطيط الرياضي",
+      icon: "📝",
+      topics: [
+        {
+          id: "planning1",
+          title: "تخطيط الموسم الرياضي",
+          content: `<h2 class="text-xl font-bold mb-4">تخطيط الموسم الرياضي</h2>
+                    <p>كيفية تخطيط الموسم الرياضي للفرق والأفراد...</p>`
+        },
+        {
+          id: "planning2",
+          title: "إدارة الوقت للرياضيين",
+          content: `<h2 class="text-xl font-bold mb-4">إدارة الوقت للرياضيين</h2>
+                    <p>استراتيجيات إدارة الوقت للرياضيين المحترفين...</p>`
+        }
+      ]
+    },
+    custom8: {
+      title: "التأهيل الرياضي",
+      icon: "🔄",
+      topics: [
+        {
+          id: "rehab1",
+          title: "تمارين إعادة التأهيل",
+          content: `<h2 class="text-xl font-bold mb-4">تمارين إعادة التأهيل</h2>
+                    <p>تمارين خاصة لإعادة التأهيل بعد الإصابات...</p>`
+        },
+        {
+          id: "rehab2",
+          title: "العلاج الطبيعي للرياضيين",
+          content: `<h2 class="text-xl font-bold mb-4">العلاج الطبيعي للرياضيين</h2>
+                    <p>أساليب العلاج الطبيعي المخصصة للرياضيين...</p>`
+        }
+      ]
+    }
+  };
+  
+  // تهيئة الصفحة  
+  if(localStorage.getItem('userData')) {  
+  userData = JSON.parse(localStorage.getItem('userData'));  
+  document.getElementById('users-count').innerText = 1;  
+  } else {  
+  showPage('login');  
+  }  
+  
+  if(document.getElementById('login').classList.contains('active') === false) {  
+  showPage('home');  
+  }  
+  
+  // تهيئة صفحة قوانين الألعاب  
+  function initRulesPage() {  
+  const rulesContainer = document.getElementById('rules-container');  
+  rulesContainer.innerHTML = '';  
+  const searchInput = document.getElementById('rules-search');  
+  const searchTerm = searchInput.value.toLowerCase();  
+  
+  sportsRules.filter(rule => rule.title.toLowerCase().includes(searchTerm)).forEach(rule => {  
+   const ruleElement = document.createElement('div');  
+   const isLocked = userData.points < rule.pointsRequired;  
+   ruleElement.className = `rule-card ${isLocked ? 'locked' : ''}`;  
+     
+   ruleElement.innerHTML = `  
+    ${isLocked ? `<div class="points-required">${rule.pointsRequired} نقاط</div>` : ''}  
+    <div class="rule-icon">${rule.icon}</div>  
+    <div class="rule-title">${rule.title}</div>  
+   `;  
+     
+   if (!isLocked) {  
+    ruleElement.addEventListener('click', () => {  
+     showRuleDetails(rule);  
+    });  
+   }  
+   rulesContainer.appendChild(ruleElement);  
+  });  
+  }  
+  
+  // عرض شاشة تفاصيل القانون  
+  function showRuleDetails(rule) {  
+  document.getElementById('rule-details-title').innerText = rule.title;  
+  document.getElementById('rule-details-content').innerHTML = `<p>${rule.description.replace(/\n/g, '<br>')}</p>`;  
+  showPage('rule-details');  
+  }  
+  
+  // تهيئة صفحة الإسعافات الأولية  
+  function initFirstAidPage() {  
+  const topicsContainer = document.getElementById('firstAid-topics');  
+  topicsContainer.style.display = 'grid';  
+  document.getElementById('firstAid-content').classList.remove('active');  
+  topicsContainer.innerHTML = '';  
+    
+  firstAidTopics.forEach(topic => {  
+  const topicElement = document.createElement('div');  
+  const isLocked = userData.points < topic.pointsRequired;  
+  topicElement.className = `firstaid-card ${isLocked ? 'locked' : ''}`;  
+  topicElement.innerHTML = `${isLocked ? `<div class="points-required">${topic.pointsRequired} نقاط</div>` : ''}<div class="firstaid-icon">${topic.icon}</div><div class="firstaid-title">${topic.title}</div>`;  
+  if (!isLocked) {  
+   topicElement.addEventListener('click', () => showFirstAidTopic(topic));  
+  }  
+  topicsContainer.appendChild(topicElement);  
+  });  
+  }  
+  
+  function showFirstAidTopic(topic) {  
+  document.getElementById('firstAid-topics').style.display = 'none';  
+  const contentContainer = document.getElementById('firstAid-content');  
+  contentContainer.innerHTML = `<div class="back-to-topics" onclick="initFirstAidPage()">← العودة للمواضيع</div>${topic.content}`;  
+  contentContainer.classList.add('active');  
+  }  
+  
+  // تهيئة صفحة التمارين الرياضية  
+  function initExercisesPage() {  
+  const topicsContainer = document.getElementById('exercises-topics');  
+  topicsContainer.style.display = 'grid';  
+  document.getElementById('exercise-content').classList.remove('active');  
+  topicsContainer.innerHTML = '';  
+    
+  exercisesTopics.forEach(topic => {  
+  const topicElement = document.createElement('div');  
+  const isLocked = userData.points < topic.pointsRequired;  
+  topicElement.className = `exercise-card ${isLocked ? 'locked' : ''}`;  
+  topicElement.innerHTML = `${isLocked ? `<div class="points-required">${topic.pointsRequired} نقاط</div>` : ''}<div class="exercise-icon">${topic.icon}</div><div class="exercise-title">${topic.title}</div>`;  
+  if (!isLocked) {  
+   topicElement.addEventListener('click', () => showExerciseTopic(topic));  
+  }  
+  topicsContainer.appendChild(topicElement);  
+  });  
+  }  
+  
+  function showExerciseTopic(topic) {  
+  document.getElementById('exercises-topics').style.display = 'none';  
+  const contentContainer = document.getElementById('exercise-content');  
+  contentContainer.innerHTML = `<div class="back-to-topics" onclick="initExercisesPage()">← العودة للمواضيع</div>${topic.content}`;  
+  contentContainer.classList.add('active');  
+  }  
+  
+  // تهيئة صفحة الألعاب الترويحية  
+  function initRecreationalPage() {  
+  const topicsContainer = document.getElementById('recreational-topics');  
+  topicsContainer.style.display = 'grid';  
+  document.getElementById('recreational-content').classList.remove('active');  
+  topicsContainer.innerHTML = '';  
+    
+  recreationalTopics.forEach(topic => {  
+  const topicElement = document.createElement('div');  
+  const isLocked = userData.points < topic.pointsRequired;  
+  topicElement.className = `recreational-card ${isLocked ? 'locked' : ''}`;  
+  topicElement.innerHTML = `${isLocked ? `<div class="points-required">${topic.pointsRequired} نقاط</div>` : ''}<div class="recreational-icon">${topic.icon}</div><div class="recreational-title">${topic.title}</div>`;  
+  if (!isLocked) {  
+   topicElement.addEventListener('click', () => showRecreationalTopic(topic));  
+  }  
+  topicsContainer.appendChild(topicElement);  
+  });  
+  }  
+  
+  function showRecreationalTopic(topic) {  
+  document.getElementById('recreational-topics').style.display = 'none';  
+  const contentContainer = document.getElementById('recreational-content');  
+  contentContainer.innerHTML = `<div class="back-to-topics" onclick="initRecreationalPage()">← العودة للمواضيع</div>${topic.content}`;  
+  contentContainer.classList.add('active');  
+  }  
+
+  // تهيئة صفحة فيديوهات كمال الأجسام
+  function initBodybuildingVideosPage() {
+    const videosContainer = document.getElementById('videos-container');
+    videosContainer.innerHTML = '';
+    
+    const searchInput = document.getElementById('videos-search');
+    const searchTerm = searchInput.value.toLowerCase();
+    
+    bodybuildingVideos
+      .filter(video => video.title.toLowerCase().includes(searchTerm) || video.description.toLowerCase().includes(searchTerm))
+      .forEach(video => {
+        const videoElement = document.createElement('div');
+        videoElement.className = 'video-card';
+        videoElement.innerHTML = `
+          <div class="video-player">
+            <iframe width="100%" height="100%" src="${video.videoUrl}" frameborder="0" allowfullscreen></iframe>
+          </div>
+          <div class="video-title">${video.title}</div>
+        `;
+        videosContainer.appendChild(videoElement);
+      });
+  }
+  
+  // تهيئة صفحة مواد التربية الرياضية - النسخة الجديدة
+  function initMaterialsPage() {  
+  const topicsContainer = document.getElementById('materials-topics');  
+  const subtopicsContainer = document.getElementById('materials-subtopics');  
+  const contentContainer = document.getElementById('materials-content');  
+  const detailsContainer = document.getElementById('materials-details');  
+  
+  topicsContainer.style.display = 'grid';  
+  subtopicsContainer.style.display = 'none';  
+  contentContainer.style.display = 'none';  
+  detailsContainer.style.display = 'none';  
+    
+  topicsContainer.innerHTML = '';  
+    
+  const searchInput = document.getElementById('materials-search');
+  const searchTerm = searchInput.value.toLowerCase();
+  
+  sportsMaterialsStructure
+    .filter(material => material.title.toLowerCase().includes(searchTerm))
+    .forEach(material => {  
+      const topicElement = document.createElement('div');  
+      const isLocked = userData.points < material.pointsRequired;  
+      topicElement.className = `materials-card ${isLocked ? 'locked' : ''}`;  
+      topicElement.innerHTML = `${isLocked ? `<div class="points-required">${material.pointsRequired} نقاط</div>` : ''}<div class="materials-icon">${material.icon}</div><div class="materials-title">${material.title}</div>`;  
+      if (!isLocked) {  
+        topicElement.addEventListener('click', () => showMaterialSubtopics(material));  
+      }  
+      topicsContainer.appendChild(topicElement);  
+    });  
+  }  
+  
+  function showMaterialSubtopics(material) {  
+    const topicsContainer = document.getElementById('materials-topics');  
+    const subtopicsContainer = document.getElementById('materials-subtopics');  
+    
+    topicsContainer.style.display = 'none';  
+    subtopicsContainer.style.display = 'grid';  
+    
+    subtopicsContainer.innerHTML = `
+      <div class="back-to-topics" onclick="initMaterialsPage()">← العودة للاقسام الرئيسية</div>
+      <div class="materials-title" style="grid-column: 1 / -1; text-align: center; margin-bottom: 20px;">${material.title}</div>
+    `;
+    
+    material.topics.forEach(topic => {
+      const topicElement = document.createElement('div');  
+      topicElement.className = 'materials-card';  
+      topicElement.innerHTML = `
+        <div class="materials-icon">📄</div>
+        <div class="materials-title">${topic.title}</div>
+      `;  
+      topicElement.addEventListener('click', () => showMaterialDetails(material, topic));  
+      subtopicsContainer.appendChild(topicElement);  
+    });
+  }
+  
+  function showMaterialDetails(material, topic) {
+    const subtopicsContainer = document.getElementById('materials-subtopics');  
+    const detailsContainer = document.getElementById('materials-details');  
+    
+    subtopicsContainer.style.display = 'none';  
+    detailsContainer.style.display = 'block';  
+    
+    detailsContainer.innerHTML = `
+      <div class="back-to-topics" onclick="showMaterialSubtopics(${JSON.stringify(material).replace(/"/g, '&quot;')})">← العودة لمواضيع ${material.title}</div>
+      ${topic.content}
+    `;
+  }
+
+  // تهيئة الأقسام المخصصة
+  function initCustomPage(sectionId) {
+    const section = customSections[sectionId];
+    const topicsContainer = document.getElementById(`${sectionId}-topics`);
+    const contentContainer = document.getElementById(`${sectionId}-content`);
+    
+    topicsContainer.style.display = 'grid';
+    contentContainer.classList.remove('active');
+    topicsContainer.innerHTML = '';
+    
+    section.topics.forEach(topic => {
+      const topicElement = document.createElement('div');
+      topicElement.className = 'custom-card';
+      topicElement.innerHTML = `
+        <div class="custom-icon">${section.icon}</div>
+        <div class="custom-title">${topic.title}</div>
+      `;
+      topicElement.addEventListener('click', () => showCustomTopic(sectionId, topic));
+      topicsContainer.appendChild(topicElement);
+    });
+  }
+  
+  function showCustomTopic(sectionId, topic) {
+    const topicsContainer = document.getElementById(`${sectionId}-topics`);
+    const contentContainer = document.getElementById(`${sectionId}-content`);
+    
+    topicsContainer.style.display = 'none';
+    contentContainer.innerHTML = `<div class="back-to-topics" onclick="initCustomPage('${sectionId}')">← العودة للمواضيع</div>${topic.content}`;
+    contentContainer.classList.add('active');
+  }
+  
+  // إشعار النقاط
+  function showPointsNotification(points, message) {
+    const notification = document.getElementById('points-notification');
+    notification.innerHTML = `${message} +${points} نقاط!`;
+    notification.style.display = 'block';
+    
+    setTimeout(() => {
+      notification.style.display = 'none';
+    }, 3000);
+  }
+  
+  // البحث العام في جميع الأقسام
+  function handleGlobalSearch(event) {
+    if (event.key === 'Enter') {
+      const searchTerm = event.target.value.toLowerCase().trim();
+      if (!searchTerm) return;
+      
+      // البحث في جميع المحتويات
+      let foundIn = [];
+      
+      // البحث في قوانين الألعاب
+      const ruleResults = sportsRules.filter(rule => 
+        rule.title.toLowerCase().includes(searchTerm) || 
+        rule.description.toLowerCase().includes(searchTerm)
+      );
+      if (ruleResults.length > 0) foundIn.push({page: 'rules', count: ruleResults.length});
+      
+      // البحث في الإسعافات الأولية
+      const firstAidResults = firstAidTopics.filter(topic => 
+        topic.title.toLowerCase().includes(searchTerm) || 
+        topic.content.toLowerCase().includes(searchTerm)
+      );
+      if (firstAidResults.length > 0) foundIn.push({page: 'firstAid', count: firstAidResults.length});
+      
+      // البحث في التمارين الرياضية
+      const exercisesResults = exercisesTopics.filter(topic => 
+        topic.title.toLowerCase().includes(searchTerm) || 
+        topic.content.toLowerCase().includes(searchTerm)
+      );
+      if (exercisesResults.length > 0) foundIn.push({page: 'exercises', count: exercisesResults.length});
+      
+      // البحث في الألعاب الترويحية
+      const recreationalResults = recreationalTopics.filter(topic => 
+        topic.title.toLowerCase().includes(searchTerm) || 
+        topic.content.toLowerCase().includes(searchTerm)
+      );
+      if (recreationalResults.length > 0) foundIn.push({page: 'recreational', count: recreationalResults.length});
+      
+      // البحث في مواد التربية الرياضية
+      const materialsResults = [];
+      sportsMaterialsStructure.forEach(material => {
+        if (material.title.toLowerCase().includes(searchTerm)) {
+          materialsResults.push(material);
+        } else {
+          material.topics.forEach(topic => {
+            if (topic.title.toLowerCase().includes(searchTerm) || topic.content.toLowerCase().includes(searchTerm)) {
+              materialsResults.push(material);
+            }
+          });
+        }
+      });
+      if (materialsResults.length > 0) foundIn.push({page: 'materials', count: materialsResults.length});
+      
+      // البحث في فيديوهات كمال الأجسام
+      const videoResults = bodybuildingVideos.filter(video => 
+        video.title.toLowerCase().includes(searchTerm) || 
+        video.description.toLowerCase().includes(searchTerm)
+      );
+      if (videoResults.length > 0) foundIn.push({page: 'bodybuildingVideos', count: videoResults.length});
+      
+      // البحث في الأقسام المخصصة
+      Object.keys(customSections).forEach(sectionId => {
+        const section = customSections[sectionId];
+        let sectionResults = 0;
+        
+        if (section.title.toLowerCase().includes(searchTerm)) {
+          sectionResults += 1;
+        }
+        
+        section.topics.forEach(topic => {
+          if (topic.title.toLowerCase().includes(searchTerm) || topic.content.toLowerCase().includes(searchTerm)) {
+            sectionResults += 1;
+          }
+        });
+        
+        if (sectionResults > 0) {
+          foundIn.push({page: sectionId, count: sectionResults});
+        }
+      });
+      
+      // عرض نتائج البحث
+      if (foundIn.length > 0) {
+        let resultMessage = `عثرنا على ${foundIn.reduce((sum, item) => sum + item.count, 0)} نتيجة للبحث عن "${event.target.value}":\n\n`;
+        foundIn.forEach(item => {
+          let pageName = '';
+          switch(item.page) {
+            case 'rules': pageName = 'قوانين الألعاب'; break;
+            case 'firstAid': pageName = 'الإسعافات الأولية'; break;
+            case 'exercises': pageName = 'التمارين الرياضية'; break;
+            case 'recreational': pageName = 'الألعاب الترويحية'; break;
+            case 'materials': pageName = 'مواد التربية الرياضية'; break;
+            case 'bodybuildingVideos': pageName = 'تمارين كمال الأجسام'; break;
+            default: pageName = customSections[item.page]?.title || item.page;
+          }
+          resultMessage += `- ${item.count} نتيجة في ${pageName}\n`;
+        });
+        
+        resultMessage += "\nانقر فوق اسم القسم للانتقال إليه وعرض النتائج";
+        
+        if (confirm(resultMessage)) {
+          // الانتقال إلى أول قسم يحتوي على نتائج
+          showPage(foundIn[0].page);
+          
+          // إذا كان القسم يحتوي على حقل بحث، نملؤه بمصطلح البحث
+          setTimeout(() => {
+            const searchInput = document.getElementById(`${foundIn[0].page}-search`);
+            if (searchInput) {
+              searchInput.value = event.target.value;
+              searchInput.dispatchEvent(new Event('input'));
+            }
+          }, 500);
+        }
+      } else {
+        alert(`لم يتم العثور على أي نتائج للبحث عن "${event.target.value}"`);
+      }
+    }
+  }
+    
+  document.getElementById('avatar').addEventListener('change', function(e) {  
+  if (e.target.files && e.target.files[0]) {  
+   const reader = new FileReader();  
+   reader.onload = (event) => {  
+    const preview = document.getElementById('avatar-preview');  
+    preview.innerHTML = `<img src="${event.target.result}" class="w-full h-full rounded-full object-cover">`;  
+    preview.classList.remove('hidden');  
+    userData.avatar = event.target.result;  
+   };  
+   reader.readAsDataURL(e.target.files[0]);  
+  }  
+  });  
+  
+  function updatePointsDisplay() {  
+  document.getElementById('points-display').innerText = userData.points;  
+  updateLeaderboard();  
+  }  
+  
+  function updateLeaderboard() {  
+  if (!userData.username) return;  
+  let existing = leaderboard.find(p => p.username === userData.username);  
+  if (existing) {  
+   existing.points = userData.points;  
+   existing.avatar = userData.avatar;  
+  } else {  
+   leaderboard.push({ username: userData.username, points: userData.points, avatar: userData.avatar });  
+  }  
+  leaderboard.sort((a,b) => b.points - a.points);  
+  document.getElementById('leaderboard').innerHTML = leaderboard.slice(0, 5).map((p, i) => `  
+  <div class='flex justify-between items-center border-b py-2'>  
+   <div class="flex items-center"><img src="${p.avatar || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" class="leaderboard-avatar bg-gray-300"><span class="mr-2">${i+1}. ${p.username}</span></div>  
+   <span>🏅 ${p.points}</span>  
+  </div>`).join('');  
+  }  
+  
+  document.getElementById('login-form').addEventListener('submit', e => {  
+  e.preventDefault();  
+  userData.username = document.getElementById('username').value;  
+  userData.phone = document.getElementById('phone').value;  
+  userData.job = document.getElementById('job').value;  
+  localStorage.setItem('userData', JSON.stringify(userData));  
+  document.getElementById('users-count').innerText = 1;  
+  showPage('home');  
+  });  
+    
+  function renderChat() {  
+  const chatBox = document.getElementById('chat-box');  
+  chatBox.innerHTML = chatMessages.map(msg => `<div class='chat-message flex items-start'><img src="${msg.avatar || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" class="user-avatar bg-gray-300"><div><div class='chat-username'>${msg.user}:</div><div>${msg.text}</div></div></div>`).join('');  
+  chatBox.scrollTop = chatBox.scrollHeight;  
+  }  
+  
+  document.getElementById('chat-form').addEventListener('submit', e => {  
+  e.preventDefault();  
+  const input = document.getElementById('chat-input');  
+  if (!input.value.trim()) return;  
+  chatMessages.push({ user: userData.username, text: input.value, avatar: userData.avatar });  
+  localStorage.setItem('chatMessages', JSON.stringify(chatMessages));  
+  renderChat();  
+  input.value = '';  
+  });  
+  
+  let xoBoard = Array(9).fill(null), gameActive = true;  
+  const xoGrid = document.getElementById('xo-grid'), xoStatus = document.getElementById('xo-status');  
+    
+  function renderXO() {  
+  xoGrid.innerHTML = '';  
+  xoBoard.forEach((val, i) => {  
+  const cell = document.createElement('div');  
+  cell.className = 'xo-cell';  
+  cell.innerText = val || '';  
+  cell.onclick = () => makeMove(i);  
+  xoGrid.appendChild(cell);  
+  });  
+  }  
+  
+  function makeMove(i) {  
+  if (xoBoard[i] || !gameActive) return;  
+  xoBoard[i] = 'X';  
+  renderXO();  
+  const winner = checkWinner();  
+  if (winner) {  
+  endGame(winner === 'X' ? 'لقد فزت! 🎉' : 'النظام فاز 🤖');  
+  if (winner === 'X') {  
+   const pointsEarned = (gameDifficulty === 'hard' ? 3 : gameDifficulty === 'medium' ? 2 : 1);  
+   userData.points += pointsEarned;
+   showPointsNotification(pointsEarned, 'فوز في لعبة X/O!');
+   updatePointsDisplay();  
+   localStorage.setItem('userData', JSON.stringify(userData));  
+  }  
+  } else if (xoBoard.every(cell => cell)) {  
+  endGame('تعادل! 🤝');  
+  } else {  
+  setTimeout(systemMove, 400);  
+  }  
+  }  
+  
+  function systemMove() {  
+  let emptyCells = xoBoard.map((v, i) => v === null ? i : null).filter(v => v !== null);  
+  if (emptyCells.length === 0) return;  
+  let move = emptyCells[Math.floor(Math.random() * emptyCells.length)];  
+  xoBoard[move] = 'O';  
+  renderXO();  
+  const winner = checkWinner();  
+  if (winner) endGame('النظام فاز 🤖');  
+  }  
+  
+  function checkWinner() {  
+  const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];  
+  for (let line of wins) {  
+  const [a,b,c] = line;  
+  if (xoBoard[a] && xoBoard[a] === xoBoard[b] && xoBoard[a] === xoBoard[c]) return xoBoard[a];  
+  }  
+  return null;  
+  }  
+  
+  function endGame(msg) {  
+  xoStatus.innerText = msg;  
+  gameActive = false;  
+  }  
+  
+  function resetXO() {  
+  xoBoard.fill(null);  
+  gameActive = true;  
+  xoStatus.innerText = '';  
+  renderXO();  
+  }  
+  function changeDifficulty(level) {  
+  gameDifficulty = level;  
+  document.querySelectorAll('.difficulty-btn').forEach(btn => btn.classList.remove('active'));  
+  document.getElementById(`${level}-btn`).classList.add('active');  
+  resetXO();  
+  }  
+    
+  function showPage(pageId) {  
+  document.querySelectorAll('.screen-content').forEach(s => s.classList.add('hidden'));  
+  document.getElementById(pageId).classList.remove('hidden');  
+  if (pageId === 'home') { updateLeaderboard(); updatePointsDisplay(); }  
+  if (pageId === 'rules') { document.getElementById('rules-search').value = ''; initRulesPage(); }  
+  if (pageId === 'xoGame') { resetXO(); changeDifficulty('medium'); }  
+  if (pageId === 'chat') { renderChat(); }  
+  if (pageId === 'firstAid') { initFirstAidPage(); }  
+  if (pageId === 'exercises') { initExercisesPage(); }  
+  if (pageId === 'recreational') { initRecreationalPage(); }  
+  if (pageId === 'materials') { initMaterialsPage(); }  
+  if (pageId === 'bodybuildingVideos') { initBodybuildingVideosPage(); }  
+  if (pageId.startsWith('custom')) { initCustomPage(pageId); }  
+  }  
+
+  // إضافة مستمعي الأحداث لحقول البحث
+  document.getElementById('rules-search').addEventListener('input', initRulesPage);
+  document.getElementById('materials-search').addEventListener('input', initMaterialsPage);
+  document.getElementById('videos-search').addEventListener('input', initBodybuildingVideosPage);
+</script>  
+</body>  
+</html>
